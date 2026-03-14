@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>THE LONE BOT TEMPLATE</title>
+    
+
+  </head>
+    
+  <body>
+  <html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <title>3D Bot</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no" />
+    <style>
+        body { margin: 0; overflow: hidden; background: #111; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; touch-action: none; }
+        #ui-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 10; }
+        
+        /* Instructions Panel */
+        #instructions {
+            position: absolute; top: 20px; left: 20px; color: white;
+            background: rgba(0,0,0,0.8); padding: 15px; border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.1); backdrop-filter: blur(8px);
+            pointer-events: auto; font-size: 0.9em; transition: opacity 0.3s, transform 0.3s;
+        }
+        #instructions.hidden { opacity: 0; transform: translateX(-20px); pointer-events: none; }
+        #toggle-instructions {
+            position: absolute; top: 20px; left: 20px; width: 40px; height: 40px;
+            background: rgba(0,0,0,0.7); color: white; border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; pointer-events: auto; border: 1px solid rgba(255,255,255,0.2);
+            z-index: 11; font-weight: bold;
+        }
+
+        /* Color Picker */
+        #color-controls {
+            position: absolute; top: 20px; right: 20px; background: rgba(0,0,0,0.7);
+            padding: 10px 15px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.2);
+            pointer-events: auto; color: white; display: flex; align-items: center; gap: 10px;
+            backdrop-filter: blur(5px);
+        }
+        #color-picker { cursor: pointer; border: none; background: none; width: 35px; height: 35px; padding: 0; }
+
+        /* Health Bar */
+        #health-container {
+            position: absolute; top: 20px; left: 50%; transform: translateX(-50%);
+            width: 200px; height: 12px; background: rgba(0,0,0,0.5);
+            border-radius: 6px; border: 2px solid white; overflow: hidden;
+        }
+        #health-bar { width: 100%; height: 100%; background: #ff3333; transition: width 0.3s ease-out; }
+
+        #device-info {
+            position: absolute; bottom: 20px; left: 20px; color: white;
+            background: rgba(0,0,0,0.7); padding: 8px 15px; border-radius: 20px;
+            font-size: 0.8em; border: 1px solid rgba(255,255,255,0.2);
+        }
+        
+        /* Mobile Controls Layout */
+        .mobile-controls {
+            display: none; position: absolute; bottom: 30px; right: 30px;
+            width: 280px; height: 280px; pointer-events: auto;
+        }
+        .touch-btn {
+            position: absolute; width: 55px; height: 55px; background: rgba(255,255,255,0.2);
+            border-radius: 50%; color: white; display: flex; align-items: center; 
+            justify-content: center; font-weight: bold; user-select: none;
+            border: 2px solid rgba(255,255,255,0.3); font-size: 0.7em;
+            text-align: center; transition: transform 0.1s; pointer-events: auto;
+        }
+        .touch-btn:active { background: rgba(255,255,255,0.4); transform: scale(0.9); }
+
+        /* Clustered Positions */
+        #btn-jump   { bottom: 10px; right: 10px; width: 85px; height: 85px; font-size: 0.9em; background: rgba(255,255,255,0.3); }
+        #btn-punch  { bottom: 110px; right: 15px; background: rgba(255, 0, 85, 0.4); }
+        #btn-sprint { bottom: 25px; right: 110px; background: rgba(255, 255, 0, 0.3); }
+        #btn-emote1 { bottom: 185px; right: 30px; background: rgba(0, 212, 255, 0.3); width: 42px; height: 42px; }
+        #btn-emote2 { bottom: 165px; right: 80px; background: rgba(0, 212, 255, 0.3); width: 42px; height: 42px; }
+        #btn-emote3 { bottom: 130px; right: 125px; background: rgba(0, 212, 255, 0.3); width: 42px; height: 42px; }
+        #btn-dance  { bottom: 195px; right: 135px; background: rgba(212, 0, 255, 0.4); width: 50px; height: 50px; }
+        #btn-color  { bottom: 235px; right: 30px; background: rgba(0, 255, 128, 0.4); width: 42px; height: 42px; }
+        #btn-kill   { bottom: 235px; right: 85px; background: rgba(255, 0, 0, 0.5); width: 42px; height: 42px; font-size: 0.6em; }
+
+        /* Joystick */
+        #joystick-wrapper {
+            display: none; position: absolute; bottom: 50px; left: 50px;
+            width: 120px; height: 120px; background: rgba(255,255,255,0.1);
+            border-radius: 50%; border: 1px solid rgba(255,255,255,0.2); pointer-events: auto;
+        }
+        #joystick-knob {
+            position: absolute; top: 35px; left: 35px; width: 50px; height: 50px;
+            background: rgba(255,255,255,0.4); border-radius: 50%; pointer-events: none;
+        }
+        
+        #death-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8); display: none; flex-direction: column;
+            align-items: center; justify-content: center; color: white; z-index: 100; text-align: center;
+        }
+        #death-screen button {
+            margin-top: 20px; padding: 10px 30px; font-size: 1.2em; cursor: pointer;
+            background: #ff3333; color: white; border: none; border-radius: 5px;
+            pointer-events: auto;
+        }
+    </style>
+</head>
+<body>
+    <div id="ui-layer">
+        <div id="toggle-instructions" onclick="toggleGuide()">?</div>
+        <div id="instructions">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                <b id="guide-title" style="color:#00d4ff">Controls</b>
+                <span onclick="toggleGuide()" style="cursor:pointer; padding: 0 5px;">✕</span>
+            </div>
+            <div id="guide-content"></div>
+        </div>
+
+        <div id="color-controls">
+            <span>Armor Color:</span>
+            <input type="color" id="color-picker" value="#ffcc00">
+        </div>
+
+        <div id="health-container"><div id="health-bar"></div></div>
+        <div id="device-info">Detecting...</div>
+        <div id="joystick-wrapper"><div id="joystick-knob"></div></div>
+
+        <div id="mobile-ui" class="mobile-controls">
+            <div class="touch-btn" id="btn-emote1">1</div>
+            <div class="touch-btn" id="btn-emote2">2</div>
+            <div class="touch-btn" id="btn-emote3">3</div>
+            <div class="touch-btn" id="btn-dance">4</div>
+            <div class="touch-btn" id="btn-color">Color</div>
+            <div class="touch-btn" id="btn-kill">KO (test)</div>
+            <div class="touch-btn" id="btn-punch">PUNCH</div>
+            <div class="touch-btn" id="btn-sprint">RUN</div>
+            <div class="touch-btn" id="btn-jump">JUMP</div>
+        </div>
+    </div>
+
+    <div id="death-screen">
+        <h1>Notice: In This Template The "KO" Button Is a Development Test Feature And Is Not a Part Of The Final Game Mechanics, This Death Animation Should Be Used When Health Is Down in a Fight/Defeat, Or Taking Fall Damage, Make Sure To Remove The Instant KO Mechanic And Make The Animation Trigger When The Health Bar Is Empty.</h1>
+        <button onclick="respawn()">REBOOT SYSTEM</button>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+
+    <script>
+        const BOT_MODEL_URL = 'https://raw.githubusercontent.com/mrdoob/three.js/master/examples/models/gltf/RobotExpressive/RobotExpressive.glb';
+        
+        let scene, camera, renderer, clock;
+        let player, mixer, animations = {}, armature;
+        let activeAction;
+        
+        const keys = { w: false, a: false, s: false, d: false, shift: false, space: false };
+        const playerState = {
+            health: 100,
+            isDead: false,
+            velocity: new THREE.Vector3(),
+            isGrounded: true,
+            jumpsUsed: 0,
+            maxJumps: 2,
+            currentAnim: 'Idle',
+            isMobile: false,
+            comboStep: 0,
+            isAttacking: false,
+            isEmoting: false,
+            moveJoystick: new THREE.Vector2(0, 0),
+            cameraZoom: 7.5,
+            armorColor: '#ffcc00'
+        };
+
+        let cameraRotation = { x: -0.2, y: 0 };
+        const touchState = { joystickId: null, lookId: null, lastX: 0, lastY: 0, joystickCenter: new THREE.Vector2(), initialPinchDist: 0, initialZoom: 7.5 };
+
+        init();
+
+        function toggleGuide() {
+            const inst = document.getElementById('instructions');
+            const btn = document.getElementById('toggle-instructions');
+            inst.classList.toggle('hidden');
+            btn.style.display = inst.classList.contains('hidden') ? 'flex' : 'none';
+        }
+
+        function init() {
+            detectDevice();
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x1a1a1a);
+            scene.fog = new THREE.Fog(0x1a1a1a, 15, 80);
+
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setPixelRatio(window.devicePixelRatio);
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.shadowMap.enabled = true;
+            document.body.appendChild(renderer.domElement);
+
+            clock = new THREE.Clock();
+
+            const ambient = new THREE.AmbientLight(0xffffff, 0.6);
+            scene.add(ambient);
+            const sun = new THREE.DirectionalLight(0xffffff, 1.2);
+            sun.position.set(5, 20, 10);
+            sun.castShadow = true;
+            scene.add(sun);
+
+            const floor = new THREE.Mesh(new THREE.PlaneGeometry(1000, 1000), new THREE.MeshStandardMaterial({ color: 0x222222 }));
+            floor.rotation.x = -Math.PI / 2;
+            floor.receiveShadow = true;
+            scene.add(floor);
+
+            scene.add(new THREE.GridHelper(400, 100, 0x444444, 0x222222));
+
+            loadBot();
+
+            window.addEventListener('resize', onWindowResize);
+            window.addEventListener('keydown', (e) => {
+                if(playerState.isDead) return;
+                if (e.code === 'Space') handleJump();
+                else handleKey(e.code, true);
+
+                if (e.code === 'Digit1') playEmote('ThumbsUp');
+                if (e.code === 'Digit2') playEmote('Wave');
+                if (e.code === 'Digit3') playEmote('Yes');
+                if (e.code === 'Digit4') playEmote('No');
+                if (e.code === 'Digit5') playEmote('Dance');
+                if (e.code === 'KeyK') takeDamage(100);
+            });
+            window.addEventListener('keyup', (e) => { if (e.code !== 'Space') handleKey(e.code, false); });
+            document.addEventListener('mousemove', onMouseMove);
+            
+            renderer.domElement.addEventListener('mousedown', (e) => {
+                if (playerState.isDead) return;
+                if (!playerState.isMobile && document.pointerLockElement !== renderer.domElement) {
+                    try { 
+                        const promise = renderer.domElement.requestPointerLock(); 
+                        if (promise && promise.catch) promise.catch(() => {});
+                    } catch (e) {}
+                }
+                if (e.button === 0) performAttack();
+            });
+
+            document.getElementById('color-picker').addEventListener('input', (e) => {
+                updateArmorColor(e.target.value);
+            });
+
+            if (playerState.isMobile) initTouchSystem();
+            animate();
+        }
+
+        // Specifically targets the yellow paint parts of the RobotExpressive model
+        function updateArmorColor(hex) {
+            playerState.armorColor = hex;
+            const newColor = new THREE.Color(hex);
+            if (player) {
+                player.traverse(node => {
+                    if (node.isMesh) {
+                        // The model uses specific names or indices for yellow parts. 
+                        // In this specific GLTF, the "yellow" parts are typically Head_4, Body_2, etc.
+                        // Or we can check if the material name includes 'Main' or 'Yellow'
+                        const matName = node.material.name.toLowerCase();
+                        if (matName.includes('yellow') || matName.includes('main') || matName.includes('body')) {
+                            node.material.color.copy(newColor);
+                        }
+                    }
+                });
+            }
+        }
+
+        function detectDevice() {
+            const isMobile = /android|iphone|ipad|ipod/i.test(navigator.userAgent);
+            playerState.isMobile = isMobile;
+            document.getElementById('device-info').innerText = isMobile ? "Device: Mobile" : "Device: Desktop";
+            
+            const guideContent = document.getElementById('guide-content');
+            if (isMobile) {
+                document.getElementById('mobile-ui').style.display = 'block';
+                document.getElementById('joystick-wrapper').style.display = 'block';
+                guideContent.innerHTML = `
+   
+   Joystick • Move<br>
+                    Jump • Double Jump<br>
+                    Swipe R-Side • Look<br>
+                    Tap Or Button • Punch
+                    Buttons • Emotes (Like, Wave, Yes, No, Dance)<br>
+                    KO • Test Death
+                `;
+            } else {
+                guideContent.innerHTML = `
+                    WASD • Move<br>
+                    Space • Jump + Double Jump<br>
+                    Shift • Run<br>
+                    Click • Punch<br>
+                    1-5 • Emotes (Like, Wave, Yes, No, Dance)<br>
+                    K • Instant KO (Dev Test Tool)
+                `;
+            }
+  document.getElementById('toggle-instructions').style.display = 'none';
+        }
+
+        function initTouchSystem() {
+            const joystickWrapper = document.getElementById('joystick-wrapper');
+            const knob = document.getElementById('joystick-knob');
+            const colors = ['#ffcc00', '#ff3333', '#33ff33', '#3333ff', '#ff33ff', '#33ffff', '#ffffff', '#222222'];
+            let colorIdx = 0;
+
+            const setupBtn = (id, key, emote, action) => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.addEventListener('touchstart', (e) => {
+                    e.preventDefault();
+                    if (playerState.isDead) return;
+                    if (key === 'space') handleJump();
+                    else if (key) keys[key] = true;
+                    if (emote) playEmote(emote);
+                    if (action) action();
+                }, { passive: false });
+                el.addEventListener('touchend', (e) => {
+                    if (key && key !== 'space') keys[key] = false;
+                }, { passive: false });
+            };
+
+            setupBtn('btn-jump', 'space');
+            setupBtn('btn-sprint', 'shift');
+            setupBtn('btn-emote1', null, 'ThumbsUp');
+            setupBtn('btn-emote2', null, 'Wave');
+            setupBtn('btn-emote3', null, 'Yes');
+            setupBtn('btn-dance', null, 'Dance');
+            setupBtn('btn-color', null, null, () => {
+                colorIdx = (colorIdx + 1) % colors.length;
+                const nextCol = colors[colorIdx];
+                document.getElementById('color-picker').value = nextCol;
+                updateArmorColor(nextCol);
+            });
+            setupBtn('btn-kill', null, null, () => takeDamage(100));
+            setupBtn('btn-punch', null, null, performAttack);
+
+            window.addEventListener('touchstart', (e) => {
+                const rect = joystickWrapper.getBoundingClientRect();
+                touchState.joystickCenter.set(rect.left + rect.width / 2, rect.top + rect.height / 2);
+                for (let touch of e.changedTouches) {
+                    const dist = new THREE.Vector2(touch.clientX, touch.clientY).distanceTo(touchState.joystickCenter);
+                    if (dist < 80 && touchState.joystickId === null) {
+                        touchState.joystickId = touch.identifier;
+                    } else if (touchState.lookId === null && touch.clientX < window.innerWidth - 280) {
+                        touchState.lookId = touch.identifier;
+                        touchState.lastX = touch.clientX;
+                        touchState.lastY = touch.clientY;
+                    }
+                }
+            }, { passive: false });
+
+            window.addEventListener('touchmove', (e) => {
+                for (let touch of e.changedTouches) {
+                    if (touch.identifier === touchState.joystickId) {
+                        const dir = new THREE.Vector2(touch.clientX - touchState.joystickCenter.x, touch.clientY - touchState.joystickCenter.y);
+  
+ const len = Math.min(dir.length(), 40);
+                        dir.normalize();
+                        knob.style.transform = `translate(${dir.x * len}px, ${dir.y * len}px)`;
+                        playerState.moveJoystick.set(dir.x * (len / 40), -dir.y * (len / 40));
+                    } else if (touch.identifier === touchState.lookId) {
+                        cameraRotation.y -= (touch.clientX - touchState.lastX) * 0.006;
+                        cameraRotation.x -= (touch.clientY - touchState.lastY) * 0.006;
+                        cameraRotation.x = Math.max(-0.8, Math.min(0.2, cameraRotation.x));
+                        touchState.lastX = touch.clientX; touchState.lastY = touch.clientY;
+                    }
+                }
+            }, { passive: false });
+
+            window.addEventListener('touchend', (e) => {
+                for (let touch of e.changedTouches) {
+                    if (touch.identifier === touchState.joystickId) {
+                        touchState.joystickId = null;
+                        playerState.moveJoystick.set(0, 0);
+                        knob.style.transform = `translate(0px, 0px)`;
+                    } else if (touch.identifier === touchState.lookId) touchState.lookId = null;
+                }
+            }, { passive: false });
+        }
+
+        function handleJump() {
+            if (playerState.isDead || playerState.isEmoting || playerState.isAttacking) return;
+            if (playerState.jumpsUsed < playerState.maxJumps) {
+                playerState.velocity.y = 8.5;
+                playerState.isGrounded = false;
+                playerState.jumpsUsed++;
+                fadeToAction('Jump', 0.05);
+            }
+        }
+
+        function takeDamage(amount) {
+            if (playerState.isDead) return;
+            playerState.health = Math.max(0, playerState.health - amount);
+            document.getElementById('health-bar').style.width = playerState.health + '%';
+            if (playerState.health <= 0) die();
+        }
+
+        function die() {
+            playerState.isDead = true;
+            fadeToAction('Death', 0.2);
+            document.getElementById('death-screen').style.display = 'flex';
+            if (document.pointerLockElement) document.exitPointerLock();
+        }
+
+        function respawn() {
+            playerState.health = 100;
+            playerState.isDead = false;
+            player.position.set(0, 0, 0);
+            playerState.jumpsUsed = 0;
+            playerState.isGrounded = true;
+            document.getElementById('health-bar').style.width = '100%';
+            document.getElementById('death-screen').style.display = 'none';
+            fadeToAction('Idle', 0.1);
+        }
+
+        function loadBot() {
+            new THREE.GLTFLoader().load(BOT_MODEL_URL, (gltf) => {
+                player = gltf.scene;
+                player.traverse(c => { 
+                    if(c.isMesh) { 
+                        c.castShadow = true; 
+                        c.receiveShadow = true;
+                        // Clone materials to ensure we don't change shared materials accidentally
+                        c.material = c.material.clone();
+                    } 
+                });
+                armature = player.children[0];
+                scene.add(player);
+                
+                // Set initial color
+                updateArmorColor(playerState.armorColor);
+                
+                mixer = new THREE.AnimationMixer(player);
+                gltf.animations.forEach(clip => {
+                    const action = mixer.clipAction(clip);
+                    if (['Jump', 'Punch', 'ThumbsUp', 'Wave', 'Yes', 'No', 'Death', 'Dance'].includes(clip.name)) {
+                        action.loop = THREE.LoopOnce;
+                        action.clampWhenFinished = true;
+                    }
+                    animations[clip.name] = action;
+                });
+
+                mixer.addEventListener('finished', (e) => {
+                    const name = e.action.getClip().name;
+                    if (name === 'Punch') { playerState.isAttacking = false; if (armature) armature.scale.x = 1; }
+                    if (['ThumbsUp', 'Wave', 'Yes', 'No', 'Dance'].includes(name)) playerState.isEmoting = false;
+                });
+                fadeToAction('Idle', 0);
+            });
+        }
+
+        function playEmote(name) {
+            if (!player || !playerState.isGrounded || playerState.isAttacking || playerState.isEmoting || playerState.isDead) return;
+            playerState.isEmoting = true;
+            fadeToAction(name, 0.1);
+        }
+
+        function performAttack() {
+            if (!player || playerState.isAttacking || !playerState.isGrounded || playerState.isEmoting || playerState.isDead) return;
+            playerState.isAttacking = true;
+            if (armature) armature.scale.x = (playerState.comboStep === 0) ? 1 : -1;
+            fadeToAction('Punch', 0.05);
+            playerState.comboStep = (playerState.comboStep + 1) % 2;
+        }
+
+        function fadeToAction(name, duration) {
+            if (!animations[name]) return;
+            if (activeAction) activeAction.fadeOut(duration);
+            activeAction = animations[name];
+            activeAction.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).fadeIn(duration).play();
+            playerState.currentAnim = name;
+        }
+
+        function handleKey(code, isPressed) {
+            switch(code) {
+                case 'KeyW': keys.w = isPressed; break;
+                case 'KeyA': keys.a = isPressed; break;
+                case 'KeyS': keys.s = isPressed; break;
+                case 'KeyD': keys.d = isPressed; break;
+                case 'ShiftLeft': keys.shift = isPressed; break;
+            }
+        }
+
+        function onMouseMove(e) {
+            if (document.pointerLockElement === renderer.domElement && !playerState.isDead) {
+                cameraRotation.y -= e.movementX * 0.002;
+                cameraRotation.x -= e.movementY * 0.002;
+                cameraRotation.x = Math.max(-0.8, Math.min(0.2, cameraRotation.x));
+            }
+        }
+
+        function updateMovement(delta) {
+            if (!player || playerState.isDead) return;
+            
+            const rawDir = new THREE.Vector3();
+            if (keys.w) rawDir.z -= 1; if (keys.s) rawDir.z += 1;
+            if (keys.a) rawDir.x -= 1; if (keys.d) rawDir.x += 1;
+            if (rawDir.length() === 0) { rawDir.x = playerState.moveJoystick.x; rawDir.z = -playerState.moveJoystick.y; }
+
+            const isMoving = rawDir.length() > 0.1;
+            const isRetro = rawDir.z > 0.1 && Math.abs(rawDir.x) < 0.5;
+
+            if (isMoving && !playerState.isAttacking && !playerState.isEmoting) {
+                const worldDir = rawDir.clone().normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), cameraRotation.y);
+                player.position.add(worldDir.multiplyScalar((keys.shift ? 11 : 4.5) * delta));
+                
+                if (!isRetro) {
+                    const targetRot = Math.atan2(worldDir.x, worldDir.z);
+                    let diff = targetRot - player.rotation.y;
+                    while (diff < -Math.PI) diff += Math.PI * 2;
+                    while (diff > Math.PI) diff -= Math.PI * 2;
+                    player.rotation.y += diff * 0.15;
+                } else {
+                    let diff = cameraRotation.y - player.rotation.y;
+                    while (diff < -Math.PI) diff += Math.PI * 2;
+                    while (diff > Math.PI) diff -= Math.PI * 2;
+                    player.rotation.y += diff * 0.15;
+                }
+            }
+
+            if (!playerState.isGrounded) {
+                playerState.velocity.y -= 24 * delta;
+                player.position.y += playerState.velocity.y * delta;
+                if (player.position.y <= 0) {
+                    player.position.y = 0; playerState.isGrounded = true; playerState.jumpsUsed = 0;
+                    fadeToAction(isMoving ? (keys.shift ? 'Running' : 'Walking') : 'Idle', 0.2);
+                }
+            } else if (!playerState.isAttacking && !playerState.isEmoting) {
+                let next = isMoving ? (keys.shift ? 'Running' : 'Walking') : 'Idle';
+                if (isMoving && isRetro) animations[next].setEffectiveTimeScale(-1);
+                else if (animations[next]) animations[next].setEffectiveTimeScale(1);
+                if (playerState.currentAnim !== next && playerState.currentAnim !== 'Jump') fadeToAction(next, 0.2);
+            }
+        }
+
+        function updateCamera() {
+            if (!player) return;
+            const ideal = new THREE.Vector3(0, 2.5, playerState.cameraZoom);
+            ideal.applyAxisAngle(new THREE.Vector3(1, 0, 0), cameraRotation.x);
+            ideal.applyAxisAngle(new THREE.Vector3(0, 1, 0), cameraRotation.y);
+            camera.position.lerp(player.position.clone().add(ideal), 0.12);
+            camera.lookAt(player.position.clone().add(new THREE.Vector3(0, 1.5, 0)));
+        }
+
+        function onWindowResize() { 
+            camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); 
+            renderer.setSize(window.innerWidth, window.innerHeight); 
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const delta = Math.min(clock.getDelta(), 0.1);
+            if (mixer) mixer.update(delta);
+            updateMovement(delta);
+            updateCamera();
+            renderer.render(scene, camera);
+        }
+    </script>
+</body>
+</html>
+    
+  </body>
+  
+</html>
